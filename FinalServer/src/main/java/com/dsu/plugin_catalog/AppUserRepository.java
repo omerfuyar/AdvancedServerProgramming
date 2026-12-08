@@ -6,7 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AppUserRepository extends JpaRepository<AppUser, Long> {
 
-    // where username = ?  -> login, Basic and the owner of a new reservation
+    // where username = ?  -> login, Basic and the owner of a new review
     Optional<AppUser> findByUsername(String username);
 
     // select count(...) > 0 ... where username = ?  -> 409 on sign-up

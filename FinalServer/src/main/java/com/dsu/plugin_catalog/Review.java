@@ -11,24 +11,24 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
-// Maps the existing reservation table (we map it, we don't change it; ddl-auto=validate checks it).
+// Maps the existing review table (we map it, we don't change it; ddl-auto=validate checks it).
 @Entity
-@Table(name = "reservation")
-public class Reservation {
+@Table(name = "review")
+public class Review {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY) // AUTO_INCREMENT
     private Long id;
 
-    // The foreign key room_id becomes a reference to a Room object instead of a Long.
-    // @ManyToOne: many reservations -> one room (read it from this class: "many of me, one of that").
-    // fetch = LAZY: load the reservation now, the room only when someone calls a getter on it.
-    //   Until then, `room` holds a Hibernate proxy that only knows the id.
+    // The foreign key plugin_id becomes a reference to a Plugin object instead of a Long.
+    // @ManyToOne: many reviews -> one plugin (read it from this class: "many of me, one of that").
+    // fetch = LAZY: load the review now, the plugin only when someone calls a getter on it.
+    //   Until then, `plugin` holds a Hibernate proxy that only knows the id.
     //   (The default for @ManyToOne is EAGER = an extra query every time, even if unused.)
-    // optional = false: every reservation has a room (matches NOT NULL).
+    // optional = false: every review has a plugin (matches NOT NULL).
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "room_id") // the column that holds the foreign key
-    private Room room;
+    @JoinColumn(name = "plugin_id") // the column that holds the foreign key
+    private Plugin plugin;
 
     // Week 11: the owner is an account, taken from the login, never typed by the client.
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
@@ -39,16 +39,16 @@ public class Reservation {
     private LocalDateTime startTime;    // start_time   DATETIME (date + time, no time zone)
     private LocalDateTime endTime;      // end_time     DATETIME
 
-    // Deliberately one direction only: Room has no List<Reservation>.
-    // That avoids endless JSON (room -> reservations -> room -> ...) and two sides to keep in sync.
-    // "Reservations of room 1" is just a repository query (findByRoomId...).
+    // Deliberately one direction only: Plugin has no List<Review>.
+    // That avoids endless JSON (plugin -> reviews -> plugin -> ...) and two sides to keep in sync.
+    // "Reviews of plugin 1" is just a repository query (findByPluginId...).
 
-    protected Reservation() {
+    protected Review() {
     } // for Hibernate
 
-    // No id parameter: a new reservation gets its id from the database on save().
-    public Reservation(Room room, AppUser owner, LocalDateTime startTime, LocalDateTime endTime) {
-        this.room = room;
+    // No id parameter: a new review gets its id from the database on save().
+    public Review(Plugin plugin, AppUser owner, LocalDateTime startTime, LocalDateTime endTime) {
+        this.plugin = plugin;
         this.owner = owner;
         this.startTime = startTime;
         this.endTime = endTime;
@@ -58,7 +58,7 @@ public class Reservation {
         return owner.getUsername().equals(username);
     }
 
-    // Lab G: called on a managed reservation, so dirty checking writes the UPDATE at commit.
+    // Lab G: called on a managed review, so dirty checking writes the UPDATE at commit.
     public void reschedule(LocalDateTime startTime, LocalDateTime endTime) {
         this.startTime = startTime;
         this.endTime = endTime;
@@ -68,8 +68,8 @@ public class Reservation {
         return id;
     }
 
-    public Room getRoom() {
-        return room;
+    public Plugin getPlugin() {
+        return plugin;
     }
 
     public AppUser getOwner() {

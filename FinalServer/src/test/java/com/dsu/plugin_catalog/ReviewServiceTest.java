@@ -11,38 +11,38 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-// ReservationService alone: the repositories are Mockito fakes, no Spring and no database.
+// ReviewService alone: the repositories are Mockito fakes, no Spring and no database.
 // A service throws; ApiExceptionHandler turns it into a status, so these tests check exceptions.
-class ReservationServiceTest {
+class ReviewServiceTest {
 
-    private RoomRepository roomRepository;
-    private ReservationRepository reservationRepository;
+    private PluginRepository pluginRepository;
+    private ReviewRepository reviewRepository;
     private AppUserRepository userRepository;
-    private ReservationService service;
+    private ReviewService service;
 
-    private final Room room = new Room("Seminar A", 8);
+    private final Plugin plugin = new Plugin("Seminar A", 8);
     private final AppUser mina = new AppUser("mina", "hash", "USER");
     private final LocalDateTime ten = LocalDateTime.of(2026, 12, 1, 10, 0);
     private final LocalDateTime eleven = LocalDateTime.of(2026, 12, 1, 11, 0);
 
     @BeforeEach // runs before every test: fresh fakes each time
     void setUp() {
-        roomRepository = mock(RoomRepository.class);
-        reservationRepository = mock(ReservationRepository.class);
+        pluginRepository = mock(PluginRepository.class);
+        reviewRepository = mock(ReviewRepository.class);
         userRepository = mock(AppUserRepository.class);
-        service = new ReservationService(reservationRepository, roomRepository, userRepository);
+        service = new ReviewService(reviewRepository, pluginRepository, userRepository);
     }
 
     @Test
     void createRefusesEndBeforeStart() { // 400
         assertThrows(IllegalArgumentException.class,
                 () -> service.create(1L, "mina", eleven, ten));
-        verify(reservationRepository, never()).save(any()); // and nothing was saved
+        verify(reviewRepository, never()).save(any()); // and nothing was saved
     }
 
     @Test
-    void createRefusesMissingRoom() { // 404
-        when(roomRepository.findById(99L)).thenReturn(Optional.empty());
+    void createRefusesMissingPlugin() { // 404
+        when(pluginRepository.findById(99L)).thenReturn(Optional.empty());
 
         assertThrows(NotFoundException.class,
                 () -> service.create(99L, "mina", ten, eleven));
@@ -50,61 +50,61 @@ class ReservationServiceTest {
 
     @Test
     void createRefusesOverlap() { // 409
-        when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
-        when(reservationRepository.countOverlapping(eq(1L), any(), any())).thenReturn(1L);
+        when(pluginRepository.findById(1L)).thenReturn(Optional.of(plugin));
+        when(reviewRepository.countOverlapping(eq(1L), any(), any())).thenReturn(1L);
 
         assertThrows(ConflictException.class, () -> service.create(1L, "mina", ten, eleven));
-        verify(reservationRepository, never()).save(any());
+        verify(reviewRepository, never()).save(any());
     }
 
     @Test
     void deleteRefusesAnotherUser() { // 403, rule C
-        Reservation minas = new Reservation(room, mina, ten, eleven);
-        when(reservationRepository.findById(1L)).thenReturn(Optional.of(minas));
+        Review minas = new Review(plugin, mina, ten, eleven);
+        when(reviewRepository.findById(1L)).thenReturn(Optional.of(minas));
 
         assertThrows(ForbiddenException.class, () -> service.delete(1L, "omar", false));
-        verify(reservationRepository, never()).delete(any());
+        verify(reviewRepository, never()).delete(any());
     }
 
     // ---------- Lab H1 ----------
 
     @Test
     void createSavesWithTheLoggedInOwner() {
-        when(roomRepository.findById(1L)).thenReturn(Optional.of(room));
-        when(reservationRepository.countOverlapping(eq(1L), any(), any())).thenReturn(0L);
+        when(pluginRepository.findById(1L)).thenReturn(Optional.of(plugin));
+        when(reviewRepository.countOverlapping(eq(1L), any(), any())).thenReturn(0L);
         when(userRepository.findByUsername("mina")).thenReturn(Optional.of(mina));
-        when(reservationRepository.save(any())).thenAnswer(call -> call.getArgument(0));
+        when(reviewRepository.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        Reservation saved = service.create(1L, "mina", ten, eleven);
+        Review saved = service.create(1L, "mina", ten, eleven);
 
         assertSame(mina, saved.getOwner());
-        assertSame(room, saved.getRoom());
+        assertSame(plugin, saved.getPlugin());
         assertEquals(ten, saved.getStartTime());
         assertEquals(eleven, saved.getEndTime());
     }
 
     @Test
     void ownerMayDelete() {
-        Reservation minas = new Reservation(room, mina, ten, eleven);
-        when(reservationRepository.findById(1L)).thenReturn(Optional.of(minas));
+        Review minas = new Review(plugin, mina, ten, eleven);
+        when(reviewRepository.findById(1L)).thenReturn(Optional.of(minas));
 
         assertDoesNotThrow(() -> service.delete(1L, "mina", false));
-        verify(reservationRepository).delete(minas);
+        verify(reviewRepository).delete(minas);
     }
 
     @Test
-    void adminMayDeleteAnotherUsersReservation() {
-        Reservation minas = new Reservation(room, mina, ten, eleven);
-        when(reservationRepository.findById(1L)).thenReturn(Optional.of(minas));
+    void adminMayDeleteAnotherUsersReview() {
+        Review minas = new Review(plugin, mina, ten, eleven);
+        when(reviewRepository.findById(1L)).thenReturn(Optional.of(minas));
 
         assertDoesNotThrow(() -> service.delete(1L, "admin", true));
-        verify(reservationRepository).delete(minas);
+        verify(reviewRepository).delete(minas);
     }
 
     @Test
     void adminMayNotReschedule() { // Lab G: only the owner moves it
-        Reservation minas = new Reservation(room, mina, ten, eleven);
-        when(reservationRepository.findById(1L)).thenReturn(Optional.of(minas));
+        Review minas = new Review(plugin, mina, ten, eleven);
+        when(reviewRepository.findById(1L)).thenReturn(Optional.of(minas));
 
         assertThrows(ForbiddenException.class,
                 () -> service.reschedule(1L, "admin", ten.plusHours(2), eleven.plusHours(2)));

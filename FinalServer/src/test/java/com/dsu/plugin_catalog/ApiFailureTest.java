@@ -15,7 +15,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
 // The whole application through MockMvc: security filters, controllers, ApiExceptionHandler, MySQL.
-// Needs MySQL running with the reset.sql data (mina owns reservation 1).
+// Needs MySQL running with the reset.sql data (mina owns review 1).
 // @Transactional: every test is rolled back, so the database stays as reset.sql left it.
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -34,53 +34,53 @@ class ApiFailureTest {
 
     @Test
     void noLoginIs401() throws Exception {
-        mvc.perform(delete("/api/rooms/1"))
+        mvc.perform(delete("/api/plugins/1"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("login required"));
     }
 
     @Test
-    void userCreatingRoomIs403() throws Exception { // rule D
-        mvc.perform(post("/api/rooms")
+    void userCreatingPluginIs403() throws Exception { // rule D
+        mvc.perform(post("/api/plugins")
                         .header("Authorization", basic("mina"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "name": "Test Room", "capacity": 5 }
+                                { "name": "Test Plugin", "capacity": 5 }
                                 """))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("admin role required"));
     }
 
     @Test
-    void adminCreatingRoomIs201() throws Exception {
-        mvc.perform(post("/api/rooms")
+    void adminCreatingPluginIs201() throws Exception {
+        mvc.perform(post("/api/plugins")
                         .header("Authorization", basic("admin"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
-                                { "name": "Test Room", "capacity": 5 }
+                                { "name": "Test Plugin", "capacity": 5 }
                                 """))
                 .andExpect(status().isCreated())
                 .andExpect(header().exists("Location"))
-                .andExpect(jsonPath("$.name").value("Test Room"));
+                .andExpect(jsonPath("$.name").value("Test Plugin"));
     }
 
     // ---------- Lab H2: the seven failures of R7 (4 and 5 are above) ----------
 
     @Test
     void overlapIs409() throws Exception { // rule A
-        mvc.perform(post("/api/rooms/1/reservations")
+        mvc.perform(post("/api/plugins/1/reviews")
                         .header("Authorization", basic("omar"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 { "startTime": "2026-10-06T10:30:00", "endTime": "2026-10-06T11:30:00" }
                                 """))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Room 1 is already reserved at that time"));
+                .andExpect(jsonPath("$.message").value("Plugin 1 is already reserved at that time"));
     }
 
     @Test
     void endBeforeStartIs400() throws Exception { // rule B
-        mvc.perform(post("/api/rooms/1/reservations")
+        mvc.perform(post("/api/plugins/1/reviews")
                         .header("Authorization", basic("mina"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -91,24 +91,24 @@ class ApiFailureTest {
     }
 
     @Test
-    void anotherUsersReservationIs403() throws Exception { // rule C
-        mvc.perform(get("/api/reservations/1")
+    void anotherUsersReviewIs403() throws Exception { // rule C
+        mvc.perform(get("/api/reviews/1")
                         .header("Authorization", basic("omar")))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.message").value("reservation 1 belongs to another user"));
+                .andExpect(jsonPath("$.message").value("review 1 belongs to another user"));
     }
 
     @Test
-    void deleteRoomWithReservationsIs409() throws Exception { // P5 children
-        mvc.perform(delete("/api/rooms/1")
+    void deletePluginWithReviewsIs409() throws Exception { // P5 children
+        mvc.perform(delete("/api/plugins/1")
                         .header("Authorization", basic("admin")))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.message").value("Room 1 has reservations"));
+                .andExpect(jsonPath("$.message").value("Plugin 1 has reviews"));
     }
 
     @Test
     void missingFieldIs400() throws Exception { // validation
-        mvc.perform(post("/api/rooms/1/reservations")
+        mvc.perform(post("/api/plugins/1/reviews")
                         .header("Authorization", basic("mina"))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
@@ -124,17 +124,17 @@ class ApiFailureTest {
     void wrongPasswordIs401() throws Exception {
         String wrong = "Basic " + Base64.getEncoder()
                 .encodeToString("mina:wrong".getBytes(StandardCharsets.UTF_8));
-        mvc.perform(get("/api/reservations/mine")
+        mvc.perform(get("/api/reviews/mine")
                         .header("Authorization", wrong))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.message").value("wrong username or password"));
     }
 
     @Test
-    void missingReservationIs404() throws Exception {
-        mvc.perform(get("/api/reservations/99")
+    void missingReviewIs404() throws Exception {
+        mvc.perform(get("/api/reviews/99")
                         .header("Authorization", basic("omar")))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.message").value("Reservation 99 not found"));
+                .andExpect(jsonPath("$.message").value("Review 99 not found"));
     }
 }

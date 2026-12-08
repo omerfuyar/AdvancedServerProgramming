@@ -51,13 +51,13 @@ public class SecurityConfig {
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**",
                                 "/swagger-ui.html", "/error").permitAll()
                         .requestMatchers(GET, "/api/auth/me").authenticated()
-                        .requestMatchers(GET, "/api/reservations/**").authenticated()
+                        .requestMatchers(GET, "/api/reviews/**").authenticated()
                         .requestMatchers(GET, "/api/**").permitAll()
-                        // Rule D: only an admin changes rooms. "/*" is one segment, so booking
-                        // (/api/rooms/1/reservations) stays open to every logged-in user.
-                        .requestMatchers(POST, "/api/rooms").hasRole("ADMIN")
-                        .requestMatchers(PUT, "/api/rooms/*").hasRole("ADMIN")
-                        .requestMatchers(DELETE, "/api/rooms/*").hasRole("ADMIN")
+                        // Rule D: only an admin changes plugins. "/*" is one segment, so booking
+                        // (/api/plugins/1/reviews) stays open to every logged-in user.
+                        .requestMatchers(POST, "/api/plugins").hasRole("ADMIN")
+                        .requestMatchers(PUT, "/api/plugins/*").hasRole("ADMIN")
+                        .requestMatchers(DELETE, "/api/plugins/*").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .httpBasic(b -> b.authenticationEntryPoint(entryPoint))
                 .oauth2ResourceServer(o -> o

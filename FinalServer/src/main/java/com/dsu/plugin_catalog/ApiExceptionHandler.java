@@ -27,9 +27,9 @@ import jakarta.servlet.http.HttpServletRequest;
 //   service throws IllegalArgumentException -> 400  the request itself is wrong
 //   Spring cannot read the request          -> 400  bad JSON, "abc" for a number, missing parameter
 //   not logged in, bad password, bad token  -> 401  also from the security filters (ApiAuthenticationEntryPoint)
-//   service throws ForbiddenException       -> 403  not the caller's reservation (rule C)
+//   service throws ForbiddenException       -> 403  not the caller's review (rule C)
 //   a URL rule refuses (rule D)             -> 403  through ApiAccessDeniedHandler
-//   service throws NotFoundException        -> 404  the room/reservation does not exist
+//   service throws NotFoundException        -> 404  the plugin/review does not exist
 //   unknown URL                             -> 404
 //   service throws ConflictException        -> 409  valid, but clashes with existing data
 //   the database refuses (foreign key)      -> 409  the safety net behind the service checks
@@ -47,14 +47,14 @@ public class ApiExceptionHandler {
         return error(HttpStatus.BAD_REQUEST, e.getMessage(), request);
     }
 
-    // /api/rooms/abc or ?minCapacity=abc: the text cannot become a Long/Integer
+    // /api/plugins/abc or ?minCapacity=abc: the text cannot become a Long/Integer
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiError> typeMismatch(MethodArgumentTypeMismatchException e, HttpServletRequest request) {
         return error(HttpStatus.BAD_REQUEST,
                 "'" + e.getName() + "' has an invalid value '" + e.getValue() + "'", request);
     }
 
-    // GET /api/reservations without ?reservedBy=
+    // GET /api/reviews without ?reservedBy=
     @ExceptionHandler(MissingServletRequestParameterException.class)
     public ResponseEntity<ApiError> missingParameter(MissingServletRequestParameterException e,
             HttpServletRequest request) {
@@ -83,7 +83,7 @@ public class ApiExceptionHandler {
 
     // ---------- 403: we know you, and the answer is no ----------
 
-    // Our own, thrown by ReservationService (rule C)
+    // Our own, thrown by ReviewService (rule C)
     @ExceptionHandler(ForbiddenException.class)
     public ResponseEntity<ApiError> forbidden(ForbiddenException e, HttpServletRequest request) {
         return error(HttpStatus.FORBIDDEN, e.getMessage(), request);

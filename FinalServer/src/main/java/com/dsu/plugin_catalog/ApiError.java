@@ -5,7 +5,7 @@ import java.time.Instant;
 import org.springframework.http.HttpStatus;
 
 // The one body every error response has, whatever went wrong:
-// {"timestamp": "...", "status": 404, "error": "Not Found", "message": "Room 99 not found", "path": "/api/rooms/99"}
+// {"timestamp": "...", "status": 404, "error": "Not Found", "message": "Plugin 99 not found", "path": "/api/plugins/99"}
 //  - status and error repeat the HTTP status line, so a client reading only the body still knows it
 //  - message is for humans: what was wrong with THIS request
 //  - path is the URL that failed
