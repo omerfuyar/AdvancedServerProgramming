@@ -1,13 +1,8 @@
 @base = http://localhost:8080
 
-# Run reset.sql first, then the requests in order: ids and results depend on it.
-# Accounts (reset.sql): mina and omar are USER, admin is ADMIN. Passwords: name + 1234.
 #   Basic bWluYTptaW5hMTIzNA==  is mina:mina1234
 #   Basic b21hcjpvbWFyMTIzNA==  is omar:omar1234
 #   Basic YWRtaW46YWRtaW4xMjM0  is admin:admin1234
-# Reading plugins is public. Only admin creates, changes or deletes plugins. Booking needs a login,
-# and the owner is the caller. Every error answer has the ApiError body:
-# {"timestamp": "...", "status": 404, "error": "Not Found", "message": "...", "path": "..."}
 
 ########## GET /api/plugins — list, with optional filters ##########
 
