@@ -14,7 +14,7 @@ Built with Spring Boot, MySQL (mariadb on linux), Spring Data JPA, Spring Securi
 
 ## Setup
 
-You need **JDK 21** and **MySQL** (or mariadb) running on `localhost:3306`.
+You need **Java JDK 21** and **MySQL** (or mariadb) running on `localhost:3306`.
 
 1. Create the database and its user by running [setup.sql](setup.sql) as an administrator:
 
