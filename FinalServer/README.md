@@ -10,11 +10,11 @@ Noctalia is a Linux desktop shell that can be extended with community plugins (b
 - **Logged-in users** review the plugins. One review per plugin, deprecated plugins cannot be reviewed. They can list, edit and delete their own reviews.
 - **Admin** creates, edits and deletes plugins, and may read or delete any review, no editing though.
 
-Built with Spring Boot, MySQL (mariadb on linux), Spring Data JPA, Spring Security and JWT.
+Built with Spring Boot, MySQL, Spring Data JPA, Spring Security and JWT.
 
 ## Setup
 
-You need **Java JDK 21** and **MySQL** (or mariadb) running on `localhost:3306`.
+You need **Java JDK 21** and **MySQL** (or mariadb on linux) running on `localhost:3306`.
 
 1. Create the database and its user by running [setup.sql](setup.sql) as an administrator:
 
@@ -24,20 +24,19 @@ You need **Java JDK 21** and **MySQL** (or mariadb) running on `localhost:3306`.
 
 2. Create the tables and the sample data by running [reset.sql](reset.sql) as `pluginapp` (password `pluginapp1234`):
 
-   ```shell
-   mysql -u pluginapp -p plugindb < reset.sql
-   ```
+    ```shell
+    mysql -u pluginapp -p plugindb < reset.sql
+    ```
 
-   This drops and recreates every table, so run it again whenever you want the starting state back. The source of truth is reset.sql
+    This drops and recreates the three application tables, restoring the sample data. `reset.sql` is the source of truth.
 
 ### Database
 
-| Table           | Columns                                                                                                                                              |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `app_user`      | `id`, `username` (unique), `password_hash` (BCrypt), `role` (`USER` or `ADMIN`)                                                                      |
-| `plugin`        | `id`, `name` (unique), `author`, `description` (≤ 300), `type` (`WIDGET`, `PANEL`, `LAUNCHER`, `SERVICE`), `released_on`, `deprecated`               |
-| `review`        | `id`, `plugin_id` → `plugin`, `owner_id` → `app_user`, `created_at`, `rating` (1–10), `comment` (≤ 1000, optional); unique (`plugin_id`, `owner_id`) |
-| `refresh_token` | `id`, `token_hash` (SHA-256, unique), `user_id` → `app_user`, `expires_at`                                                                           |
+| Table      | Columns                                                                                                                                |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `app_user` | `id`, `username` (unique), `password_hash` (BCrypt), `role` (`USER` or `ADMIN`)                                                        |
+| `plugin`   | `id`, `name` (unique), `author`, `description` (≤ 300), `type` (`WIDGET`, `PANEL`, `LAUNCHER`, `SERVICE`), `released_on`, `deprecated` |
+| `review`   | `id`, `plugin_id` → `plugin`, `owner_id` → `app_user`, `created_at`, `rating` (1–10), `comment` (≤ 1000, optional)                     |
 
 One plugin has many reviews, each review belongs to one plugin and to one account.
 
@@ -63,9 +62,9 @@ gradlew.bat bootRun
 # './gradlew bootRun' for linux
 ```
 
-The server starts on <http://localhost:8080>. Swagger UI lists every endpoint at <http://localhost:8080/swagger-ui.html>.
+The server starts on <http://localhost:8080>.
 
-Then run `reset.sql` and open [api.http](api.http) (with IntelliJ HTTP Client or the VS Code REST Client) and run the requests from top to bottom, later requests use the tokens and ids from earlier ones.
+Then run `reset.sql` and open [api.http](api.http) and run the requests from top to bottom, later requests use the tokens and ids from earlier ones.
 
 ### Settings
 
@@ -84,8 +83,6 @@ set JWT_SECRET=a-long-random-secret-of-at-least-32-bytes
 ```
 
 ## API
-
-Every request and response body is a record (DTO); no JPA entity is ever sent or accepted. Creating answers `201` with a `Location` header, deleting answers `204` with no body.
 
 | #   | Method | Path                        | Who may call it   | Success        | Also answers                                            |
 | --- | ------ | --------------------------- | ----------------- | -------------- | ------------------------------------------------------- |
@@ -156,8 +153,7 @@ Content-Type: application/json
 {
   "accessToken": "eyJhbGciOiJIUzI1NiJ9...",
   "tokenType": "Bearer",
-  "expiresIn": 1800,
-  "refreshToken": "JQM6NI-Txg7JIivZhn0X8..."
+  "expiresIn": 1800
 }
 ```
 
@@ -168,8 +164,6 @@ Authorization: Bearer eyJhbGciOiJIUzI1NiJ9...
 ```
 
 The access token is a JWT signed with HS256 (secret from `JWT_SECRET`) and lives 30 minutes. Its payload has `iss` (`plugin-api`), `sub` (the username), `role`, `iat` and `exp`. The `role` claim becomes `ROLE_USER` or `ROLE_ADMIN`.
-
-The refresh token lives 7 days; only its SHA-256 is stored. `POST /api/auth/refresh` with `{"refreshToken": "..."}` exchanges it for a new pair, `POST /api/auth/logout` deletes it.
 
 ### Who may call what
 
@@ -218,16 +212,17 @@ gradlew.bat test
 # './gradlew test' for linux
 ```
 
-| Class               | Kind                                    | Covers |
-| ------------------- | --------------------------------------- | ------ |
-| `ReviewServiceTest` | JUnit + Mockito, no Spring, no database | TODO   |
-| `ApiFailureTest`    | `@SpringBootTest` + MockMvc, MySQL      | TODO   |
+| Class               | Kind                                    | Covers                                                                                 |
+| ------------------- | --------------------------------------- | -------------------------------------------------------------------------------------- |
+| `PluginServiceTest` | JUnit + Mockito, no Spring, no database | 2 tests: duplicate plugin names on create and update                                   |
+| `ReviewServiceTest` | JUnit + Mockito, no Spring, no database | 8 tests: C1 order, Rules A/B, duplicate review, owner checks, server-set creation time |
+| `ApiFailureTest`    | `@SpringBootTest` + MockMvc, MySQL      | 11 tests: required failures plus validation order and C5 owner/Rule A/Rule B cases     |
 
 Required failures: Rule A → 409, Rule B → 400, Rule C → 403, Rule D → 403, no token → 401, P5 with reviews → 409, validation fails → 400.
 
 ## Client
 
-A single HTML page with JavaScript in [`client/`](client/): a small plugin store with a login box, plugin cards and reviews. Serve it on port 5500 (the origin allowed by CORS):
+A single HTML page with JavaScript in [`client/`](client/): log in, browse/filter plugins, create a review, list your reviews, and show API error messages. Serve it on port 5500 (the origin allowed by CORS):
 
 ```shell
 cd client
@@ -244,4 +239,4 @@ Then open <http://localhost:5500>. It does the five things of R10:
 
 ## AI use
 
-I used AI to copy my `hello-server` project into this folder as a template, rename it for the plugin domain and help me format this readme according to final proposal since it is the design document and source of truth.
+I used GitHub Copilot to help migrate the template to the approved plugin/review model, implement the services and tests, build the small client, and update this documentation. I checked the entities against `reset.sql`, compared the endpoints and rules with the approved proposal, ran `./gradlew test`, and smoke-tested login, browsing, review creation, and error display in the client.

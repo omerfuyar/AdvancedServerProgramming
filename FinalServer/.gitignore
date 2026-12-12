@@ -38,5 +38,6 @@ out/
 
 *.ignore
 ignore.*
+!ignore.md
 *.ignore.*
 ignore

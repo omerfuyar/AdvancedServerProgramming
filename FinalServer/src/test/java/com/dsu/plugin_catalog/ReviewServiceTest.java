@@ -2,17 +2,15 @@ package com.dsu.plugin_catalog;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-// ReviewService alone: the repositories are Mockito fakes, no Spring and no database.
-// A service throws; ApiExceptionHandler turns it into a status, so these tests check exceptions.
 class ReviewServiceTest {
 
     private PluginRepository pluginRepository;
@@ -20,12 +18,12 @@ class ReviewServiceTest {
     private AppUserRepository userRepository;
     private ReviewService service;
 
-    private final Plugin plugin = new Plugin("Seminar A", 8);
+    private final Plugin plugin = new Plugin("Bookmarks", "dev", null, PluginType.LAUNCHER,
+            LocalDate.of(2026, 3, 14), false);
     private final AppUser mina = new AppUser("mina", "hash", "USER");
-    private final LocalDateTime ten = LocalDateTime.of(2026, 12, 1, 10, 0);
-    private final LocalDateTime eleven = LocalDateTime.of(2026, 12, 1, 11, 0);
+    private final LocalDateTime createdAt = LocalDateTime.of(2026, 10, 6, 10, 0);
 
-    @BeforeEach // runs before every test: fresh fakes each time
+    @BeforeEach
     void setUp() {
         pluginRepository = mock(PluginRepository.class);
         reviewRepository = mock(ReviewRepository.class);
@@ -34,80 +32,93 @@ class ReviewServiceTest {
     }
 
     @Test
-    void createRefusesEndBeforeStart() { // 400
-        assertThrows(IllegalArgumentException.class,
-                () -> service.create(1L, "mina", eleven, ten));
-        verify(reviewRepository, never()).save(any()); // and nothing was saved
-    }
-
-    @Test
-    void createRefusesMissingPlugin() { // 404
+    void createRefusesMissingPlugin() {
         when(pluginRepository.findById(99L)).thenReturn(Optional.empty());
 
-        assertThrows(NotFoundException.class,
-                () -> service.create(99L, "mina", ten, eleven));
+        assertThrows(NotFoundException.class, () -> service.create(99L, "mina", 1, "short"));
+        verify(reviewRepository, never()).existsByPluginIdAndOwnerUsername(any(), any());
     }
 
     @Test
-    void createRefusesOverlap() { // 409
+    void createChecksRuleBAfterFindingPlugin() {
         when(pluginRepository.findById(1L)).thenReturn(Optional.of(plugin));
-        when(reviewRepository.countOverlapping(eq(1L), any(), any())).thenReturn(1L);
 
-        assertThrows(ConflictException.class, () -> service.create(1L, "mina", ten, eleven));
-        verify(reviewRepository, never()).save(any());
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.create(1L, "mina", 1, "too short"));
+
+        assertEquals("a rating of 1 or 2 needs a comment of at least 20 characters", error.getMessage());
+        verify(reviewRepository, never()).existsByPluginIdAndOwnerUsername(any(), any());
     }
 
     @Test
-    void deleteRefusesAnotherUser() { // 403, rule C
-        Review minas = new Review(plugin, mina, ten, eleven);
-        when(reviewRepository.findById(1L)).thenReturn(Optional.of(minas));
+    void createChecksRuleBBeforeDeprecatedRuleA() {
+        Plugin deprecated = new Plugin("Upbeat", "dev", null, PluginType.PANEL,
+                LocalDate.of(2025, 9, 8), true);
+        when(pluginRepository.findById(4L)).thenReturn(Optional.of(deprecated));
 
-        assertThrows(ForbiddenException.class, () -> service.delete(1L, "omar", false));
-        verify(reviewRepository, never()).delete(any());
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> service.create(4L, "mina", 1, "short"));
+
+        assertEquals("a rating of 1 or 2 needs a comment of at least 20 characters", error.getMessage());
+        verify(reviewRepository, never()).existsByPluginIdAndOwnerUsername(any(), any());
     }
 
-    // ---------- Lab H1 ----------
+    @Test
+    void createRefusesDeprecatedPluginBeforeDuplicateCheck() {
+        Plugin deprecated = new Plugin("Upbeat", "dev", null, PluginType.PANEL,
+                LocalDate.of(2025, 9, 8), true);
+        when(pluginRepository.findById(4L)).thenReturn(Optional.of(deprecated));
+
+        ConflictException error = assertThrows(ConflictException.class,
+                () -> service.create(4L, "mina", 8, "An acceptable comment."));
+
+        assertEquals("plugin 4 is deprecated and no longer accepts reviews", error.getMessage());
+        verify(reviewRepository, never()).existsByPluginIdAndOwnerUsername(any(), any());
+    }
 
     @Test
-    void createSavesWithTheLoggedInOwner() {
+    void createRefusesDuplicateReview() {
         when(pluginRepository.findById(1L)).thenReturn(Optional.of(plugin));
-        when(reviewRepository.countOverlapping(eq(1L), any(), any())).thenReturn(0L);
+        when(reviewRepository.existsByPluginIdAndOwnerUsername(1L, "mina")).thenReturn(true);
+
+        ConflictException error = assertThrows(ConflictException.class,
+                () -> service.create(1L, "mina", 8, "A useful plugin for work."));
+
+        assertEquals("you have already reviewed plugin 1", error.getMessage());
+        verify(userRepository, never()).findByUsername(any());
+    }
+
+    @Test
+    void createSavesWithTheLoggedInOwnerAndServerTime() {
+        when(pluginRepository.findById(1L)).thenReturn(Optional.of(plugin));
+        when(reviewRepository.existsByPluginIdAndOwnerUsername(1L, "mina")).thenReturn(false);
         when(userRepository.findByUsername("mina")).thenReturn(Optional.of(mina));
         when(reviewRepository.save(any())).thenAnswer(call -> call.getArgument(0));
 
-        Review saved = service.create(1L, "mina", ten, eleven);
+        Review saved = service.create(1L, "mina", 8, "A useful plugin for work.");
 
         assertSame(mina, saved.getOwner());
         assertSame(plugin, saved.getPlugin());
-        assertEquals(ten, saved.getStartTime());
-        assertEquals(eleven, saved.getEndTime());
+        assertEquals(8, saved.getRating());
+        assertNotNull(saved.getCreatedAt());
+        assertEquals("A useful plugin for work.", saved.getComment());
     }
 
     @Test
-    void ownerMayDelete() {
-        Review minas = new Review(plugin, mina, ten, eleven);
-        when(reviewRepository.findById(1L)).thenReturn(Optional.of(minas));
+    void updateRefusesAnotherUsersReview() {
+        Review review = new Review(plugin, mina, createdAt, 8, "A useful plugin for work.");
+        when(reviewRepository.findById(1L)).thenReturn(Optional.of(review));
 
-        assertDoesNotThrow(() -> service.delete(1L, "mina", false));
-        verify(reviewRepository).delete(minas);
+        assertThrows(ForbiddenException.class, () -> service.update(1L, "omar", 8, "Updated review."));
+        assertEquals(8, review.getRating());
     }
 
     @Test
     void adminMayDeleteAnotherUsersReview() {
-        Review minas = new Review(plugin, mina, ten, eleven);
-        when(reviewRepository.findById(1L)).thenReturn(Optional.of(minas));
+        Review review = new Review(plugin, mina, createdAt, 8, "A useful plugin for work.");
+        when(reviewRepository.findById(1L)).thenReturn(Optional.of(review));
 
         assertDoesNotThrow(() -> service.delete(1L, "admin", true));
-        verify(reviewRepository).delete(minas);
-    }
-
-    @Test
-    void adminMayNotReschedule() { // Lab G: only the owner moves it
-        Review minas = new Review(plugin, mina, ten, eleven);
-        when(reviewRepository.findById(1L)).thenReturn(Optional.of(minas));
-
-        assertThrows(ForbiddenException.class,
-                () -> service.reschedule(1L, "admin", ten.plusHours(2), eleven.plusHours(2)));
-        assertEquals(ten, minas.getStartTime()); // not moved
+        verify(reviewRepository).delete(review);
     }
 }

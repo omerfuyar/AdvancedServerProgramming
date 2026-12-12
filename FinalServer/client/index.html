@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Noctalia Plugin Catalog</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --ink: #202b2a;
+            --muted: #65706d;
+            --paper: #f5f6f1;
+            --surface: #ffffff;
+            --line: #d7ddd7;
+            --forest: #285d50;
+            --signal: #c5532d;
+            --pale: #e8eee8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--paper);
+            color: var(--ink);
+            font-family: "Trebuchet MS", Verdana, sans-serif;
+            font-size: 15px;
+            line-height: 1.5;
+        }
+
+        header {
+            padding: 22px max(24px, calc((100% - 1120px) / 2));
+            background: var(--forest);
+            color: white;
+            border-bottom: 5px solid #d4a243;
+        }
+
+        .wordmark {
+            margin: 0 0 2px;
+            color: #e7c56e;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+
+        h1,
+        h2,
+        h3 {
+            font-family: Georgia, "Times New Roman", serif;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 30px;
+            font-weight: 500;
+        }
+
+        h2 {
+            margin: 0;
+            font-size: 22px;
+            font-weight: 500;
+        }
+
+        h3 {
+            margin: 0 0 4px;
+            font-size: 18px;
+            font-weight: 500;
+        }
+
+        main {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 24px 48px;
+        }
+
+        .toolbar {
+            display: grid;
+            grid-template-columns: minmax(260px, 1fr) minmax(240px, 0.9fr);
+            gap: 28px;
+            align-items: end;
+            padding-bottom: 24px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        section {
+            padding: 24px 0;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .section-heading {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 14px;
+        }
+
+        .section-heading p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        form {
+            display: grid;
+            gap: 12px;
+        }
+
+        .fields {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+
+        label {
+            display: grid;
+            gap: 5px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        input,
+        select,
+        textarea {
+            width: 100%;
+            min-height: 42px;
+            padding: 9px 11px;
+            border: 1px solid #aeb9b1;
+            border-radius: 3px;
+            background: var(--surface);
+            color: var(--ink);
+            font: inherit;
+        }
+
+        textarea {
+            min-height: 88px;
+            resize: vertical;
+        }
+
+        input:focus,
+        select:focus,
+        textarea:focus {
+            outline: 3px solid #d4a243;
+            outline-offset: 1px;
+        }
+
+        button {
+            min-height: 40px;
+            width: fit-content;
+            padding: 8px 14px;
+            border: 0;
+            border-radius: 3px;
+            background: var(--forest);
+            color: white;
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #1c493f;
+        }
+
+        button.secondary {
+            background: var(--pale);
+            color: var(--forest);
+        }
+
+        button.secondary:hover {
+            background: #dce6dc;
+        }
+
+        .actions {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .session {
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .session strong {
+            color: var(--forest);
+        }
+
+        #feedback {
+            min-height: 24px;
+            margin: 14px 0 0;
+            font-weight: 700;
+        }
+
+        #feedback.error {
+            color: #a23821;
+        }
+
+        #feedback.success {
+            color: var(--forest);
+        }
+
+        .plugin-list,
+        .review-list {
+            display: grid;
+            gap: 0;
+        }
+
+        .plugin-row,
+        .review-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            gap: 12px;
+            align-items: center;
+            padding: 13px 0;
+            border-top: 1px solid var(--line);
+        }
+
+        .plugin-row:first-child,
+        .review-row:first-child {
+            border-top: 0;
+        }
+
+        .meta {
+            margin: 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .description {
+            margin: 4px 0 0;
+        }
+
+        .empty {
+            color: var(--muted);
+        }
+
+        @media (max-width: 700px) {
+            header {
+                padding: 18px 20px;
+            }
+
+            main {
+                padding: 20px;
+            }
+
+            .toolbar,
+            .fields {
+                grid-template-columns: 1fr;
+                gap: 18px;
+            }
+
+            .plugin-row,
+            .review-row {
+                grid-template-columns: 1fr;
+            }
+
+            .section-heading {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <p class="wordmark">Noctalia / Community software</p>
+        <h1>Plugin Catalog</h1>
+    </header>
+
+    <main>
+        <div class="toolbar">
+            <section aria-labelledby="login-title">
+                <div class="section-heading">
+                    <h2 id="login-title">Account</h2>
+                </div>
+                <form id="login-form">
+                    <div class="fields">
+                        <label>Username<input name="username" autocomplete="username" required></label>
+                        <label>Password<input name="password" type="password" autocomplete="current-password"
+                                required></label>
+                    </div>
+                    <div class="actions">
+                        <button type="submit">Log in</button>
+                        <button class="secondary" id="logout-button" type="button">Clear session</button>
+                        <span class="session" id="session-label">Not logged in</span>
+                    </div>
+                </form>
+            </section>
+
+            <section aria-labelledby="catalog-title">
+                <div class="section-heading">
+                    <h2 id="catalog-title">Browse plugins</h2>
+                </div>
+                <form id="catalog-form">
+                    <label>Plugin type
+                        <select id="type-filter" name="type">
+                            <option value="">All types</option>
+                            <option>WIDGET</option>
+                            <option>PANEL</option>
+                            <option>LAUNCHER</option>
+                            <option>SERVICE</option>
+                        </select>
+                    </label>
+                    <button type="submit">Load catalog</button>
+                </form>
+            </section>
+        </div>
+
+        <p id="feedback" role="status" aria-live="polite"></p>
+
+        <section aria-labelledby="plugins-title">
+            <div class="section-heading">
+                <h2 id="plugins-title">Available plugins</h2>
+                <p id="plugin-count"></p>
+            </div>
+            <div class="plugin-list" id="plugin-list">
+                <p class="empty">Load the catalog to see plugins.</p>
+            </div>
+        </section>
+
+        <section aria-labelledby="review-title">
+            <div class="section-heading">
+                <h2 id="review-title">Write a review</h2>
+                <p>Your account is set as the owner.</p>
+            </div>
+            <form id="review-form">
+                <label>Plugin
+                    <select id="review-plugin" required>
+                        <option value="">Load the catalog first</option>
+                    </select>
+                </label>
+                <div class="fields">
+                    <label>Rating (1-10)<input name="rating" type="number" min="1" max="10" value="8" required></label>
+                    <label>Comment<textarea name="comment" maxlength="1000"></textarea></label>
+                </div>
+                <button type="submit">Submit review</button>
+            </form>
+        </section>
+
+        <section aria-labelledby="mine-title">
+            <div class="section-heading">
+                <h2 id="mine-title">My reviews</h2>
+                <button class="secondary" id="mine-button" type="button">Load my reviews</button>
+            </div>
+            <div class="review-list" id="review-list">
+                <p class="empty">Log in to load your reviews.</p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const apiBase = "http://localhost:8080";
+        const tokenKey = "pluginCatalogAccessToken";
+        let accessToken = localStorage.getItem(tokenKey);
+
+        const feedback = document.querySelector("#feedback");
+        const sessionLabel = document.querySelector("#session-label");
+        const pluginList = document.querySelector("#plugin-list");
+        const pluginCount = document.querySelector("#plugin-count");
+        const pluginSelect = document.querySelector("#review-plugin");
+        const reviewList = document.querySelector("#review-list");
+
+        function showMessage(message, isError = false) {
+            feedback.textContent = message;
+            feedback.className = isError ? "error" : "success";
+        }
+
+        function updateSessionLabel() {
+            sessionLabel.textContent = accessToken ? "Access token stored" : "Not logged in";
+        }
+
+        async function request(path, options = {}) {
+            const headers = { "Content-Type": "application/json", ...options.headers };
+            if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+            const response = await fetch(`${apiBase}${path}`, { ...options, headers });
+            const body = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(body.message || `Request failed (${response.status})`);
+            return body;
+        }
+
+        function addText(parent, tag, text, className = "") {
+            const element = document.createElement(tag);
+            element.textContent = text;
+            if (className) element.className = className;
+            parent.append(element);
+            return element;
+        }
+
+        function renderPlugins(plugins) {
+            pluginList.replaceChildren();
+            pluginSelect.replaceChildren(new Option("Choose a plugin", ""));
+            pluginCount.textContent = `${plugins.length} plugins`;
+
+            if (plugins.length === 0) {
+                addText(pluginList, "p", "No plugins found.", "empty");
+                return;
+            }
+
+            for (const plugin of plugins) {
+                const row = document.createElement("article");
+                row.className = "plugin-row";
+                const details = document.createElement("div");
+                addText(details, "h3", plugin.name);
+                addText(details, "p", `${plugin.type} · by ${plugin.author} · released ${plugin.releasedOn}`, "meta");
+                if (plugin.description) addText(details, "p", plugin.description, "description");
+                if (plugin.deprecated) addText(details, "p", "Deprecated: no new reviews", "meta");
+                row.append(details);
+                pluginList.append(row);
+                pluginSelect.add(new Option(`${plugin.name} (#${plugin.id})`, plugin.id));
+            }
+        }
+
+        function renderReviews(reviews) {
+            reviewList.replaceChildren();
+            if (reviews.length === 0) {
+                addText(reviewList, "p", "You have not reviewed any plugins yet.", "empty");
+                return;
+            }
+            for (const review of reviews) {
+                const row = document.createElement("article");
+                row.className = "review-row";
+                const details = document.createElement("div");
+                addText(details, "h3", review.pluginName);
+                addText(details, "p", `Rating ${review.rating}/10 · ${review.createdAt}`, "meta");
+                if (review.comment) addText(details, "p", review.comment, "description");
+                row.append(details);
+                reviewList.append(row);
+            }
+        }
+
+        document.querySelector("#login-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            try {
+                const result = await request("/api/auth/login", {
+                    method: "POST",
+                    body: JSON.stringify({ username: form.get("username"), password: form.get("password") })
+                });
+                accessToken = result.accessToken;
+                localStorage.setItem(tokenKey, accessToken);
+                updateSessionLabel();
+                showMessage("Logged in.");
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        });
+
+        document.querySelector("#logout-button").addEventListener("click", () => {
+            accessToken = null;
+            localStorage.removeItem(tokenKey);
+            updateSessionLabel();
+            showMessage("Session cleared.");
+        });
+
+        document.querySelector("#catalog-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const type = document.querySelector("#type-filter").value;
+            const query = type ? `?type=${encodeURIComponent(type)}` : "";
+            try {
+                renderPlugins(await request(`/api/plugins${query}`));
+                showMessage("Catalog loaded.");
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        });
+
+        document.querySelector("#review-form").addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const form = new FormData(event.currentTarget);
+            const pluginId = pluginSelect.value;
+            try {
+                const result = await request(`/api/plugins/${pluginId}/reviews`, {
+                    method: "POST",
+                    body: JSON.stringify({ rating: Number(form.get("rating")), comment: form.get("comment") || null })
+                });
+                showMessage(`Review created (#${result.id}).`);
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        });
+
+        document.querySelector("#mine-button").addEventListener("click", async () => {
+            try {
+                renderReviews(await request("/api/reviews/mine"));
+                showMessage("Your reviews loaded.");
+            } catch (error) {
+                showMessage(error.message, true);
+            }
+        });
+
+        updateSessionLabel();
+    </script>
+</body>
+
+</html>

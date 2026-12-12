@@ -1,4 +1,3 @@
-DROP TABLE IF EXISTS refresh_token;
 DROP TABLE IF EXISTS review;
 DROP TABLE IF EXISTS plugin;
 DROP TABLE IF EXISTS app_user;
@@ -34,15 +33,6 @@ CREATE TABLE review (
     CONSTRAINT fk_review_owner FOREIGN KEY (owner_id) REFERENCES app_user (id),
     CONSTRAINT uq_review_plugin_owner UNIQUE (plugin_id, owner_id),
     CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1 AND 10)
-);
-
-CREATE TABLE refresh_token (
-    id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    token_hash VARCHAR(64) NOT NULL,
-    user_id BIGINT NOT NULL,
-    expires_at DATETIME NOT NULL,
-    CONSTRAINT uq_refresh_token_hash UNIQUE (token_hash),
-    CONSTRAINT fk_refresh_token_user FOREIGN KEY (user_id) REFERENCES app_user (id)
 );
 
 -- mina1234

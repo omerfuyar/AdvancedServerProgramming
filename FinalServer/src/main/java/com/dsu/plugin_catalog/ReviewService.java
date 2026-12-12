@@ -7,24 +7,15 @@ import org.springframework.stereotype.Service;
 
 import jakarta.transaction.Transactional;
 
-// Business rules for reviews. Knows nothing about HTTP: it takes plain values and
-// reports results that ApiExceptionHandler turns into status codes:
-//   returns a value                 -> 200 / 201 / 204
-//   throws IllegalArgumentException -> 400 (the request itself is wrong)
-//   throws ForbiddenException       -> 403 (not the caller's review, rule C)
-//   throws NotFoundException        -> 404 (plugin or review doesn't exist)
-//   throws ConflictException        -> 409 (valid, but clashes with existing data)
-// It does not read Spring Security: the controller passes the caller's username and whether
-// the caller is an admin.
-@Service // Spring creates exactly one instance and injects it into ReviewController
+@Service
 public class ReviewService {
 
-    private final ReviewRepository reviewRepository;
-    private final PluginRepository pluginRepository; // needed to answer 404 for a missing plugin
-    private final AppUserRepository userRepository; // the owner of a new review
+    private static final String RULE_B_MESSAGE = "a rating of 1 or 2 needs a comment of at least 20 characters";
 
-    // Constructor injection: Spring sees this (only) constructor and passes in the repository
-    // beans. No @Autowired needed. final = set once, never swapped.
+    private final ReviewRepository reviewRepository;
+    private final PluginRepository pluginRepository;
+    private final AppUserRepository userRepository;
+
     public ReviewService(ReviewRepository reviewRepository, PluginRepository pluginRepository,
             AppUserRepository userRepository) {
         this.reviewRepository = reviewRepository;
@@ -32,82 +23,64 @@ public class ReviewService {
         this.userRepository = userRepository;
     }
 
-    // Without the existsById check, plugin 99 would return [] with 200, which is wrong.
-    // A plugin with no reviews is still 200 with [].
     public List<Review> findByPlugin(Long pluginId) {
         if (!pluginRepository.existsById(pluginId)) {
-            throw new NotFoundException("Plugin " + pluginId + " not found"); // 404
+            throw new NotFoundException("Plugin " + pluginId + " not found");
         }
-        return reviewRepository.findByPluginIdOrderByStartTime(pluginId);
+        return reviewRepository.findByPluginId(pluginId);
     }
 
-    // The caller's own reviews. One join fetch query for plugins and owner.
     public List<Review> findMine(String username) {
         return reviewRepository.findMine(username);
     }
 
-    // Read one: the owner or an admin. 404 before 403: we must load it to know whose it is.
     public Review get(Long id, String username, boolean admin) {
         Review review = find(id);
         requireOwnerOrAdmin(review, username, admin);
         return review;
     }
 
-    // @Transactional: read (find plugin, count overlaps) and write (save) as one unit of work;
-    // rolled back if a RuntimeException escapes. Spring applies it through a proxy around this bean.
-    // (This is jakarta.transaction.Transactional; Spring's own
-    // org.springframework.transaction.annotation.Transactional works the same here.)
-    // Limit: it does NOT stop two simultaneous requests from both counting 0 and both inserting.
-    // A real guarantee needs a row lock or a database constraint.
     @Transactional
-    public Review create(
-            Long pluginId,
-            String username,
-            LocalDateTime startTime,
-            LocalDateTime endTime) {
-        // Fixed order: cheap checks first, then ask the database.
-        checkTimes(startTime, endTime); // 400: throws before any SQL
-
+    public Review create(Long pluginId, String username, int rating, String comment) {
         Plugin plugin = pluginRepository.findById(pluginId)
-                .orElseThrow(() -> new NotFoundException("Plugin " + pluginId + " not found")); // 404
-        if (reviewRepository.countOverlapping(pluginId, startTime, endTime) > 0) {
-            throw new ConflictException("Plugin " + pluginId + " is already reserved at that time"); // 409
+                .orElseThrow(() -> new NotFoundException("Plugin " + pluginId + " not found"));
+        checkRuleB(rating, comment);
+        if (plugin.isDeprecated()) {
+            throw new ConflictException("plugin " + pluginId + " is deprecated and no longer accepts reviews");
         }
-        // The owner comes from the login, never from the request body
+        if (reviewRepository.existsByPluginIdAndOwnerUsername(pluginId, username)) {
+            throw new ConflictException("you have already reviewed plugin " + pluginId);
+        }
         AppUser owner = userRepository.findByUsername(username)
                 .orElseThrow(() -> new NotFoundException("User " + username + " not found"));
-        // id is null -> save() does an INSERT, and the generated id is written back into the object
-        return reviewRepository.save(new Review(plugin, owner, startTime, endTime));
+        return reviewRepository.save(new Review(plugin, owner, LocalDateTime.now(), rating, comment));
     }
 
-    // Lab G: move a review. Only its owner, not even an admin.
-    // 400 -> 404 -> 403 -> 409. No save(): the review is managed, dirty checking writes it.
     @Transactional
-    public Review reschedule(Long id, String username, LocalDateTime startTime, LocalDateTime endTime) {
-        checkTimes(startTime, endTime);                          // 400
-        Review review = find(id);                      // 404
-        if (!review.isOwnedBy(username)) {                  // 403
+    public Review update(Long id, String username, int rating, String comment) {
+        Review review = find(id);
+        if (!review.isOwnedBy(username)) {
             throw new ForbiddenException("review " + id + " belongs to another user");
         }
-        Long pluginId = review.getPlugin().getId();
-        if (reviewRepository.countOverlappingExcept(pluginId, id, startTime, endTime) > 0) {
-            throw new ConflictException("Plugin " + pluginId + " is already reserved at that time"); // 409
+        Plugin plugin = review.getPlugin();
+        checkRuleB(rating, comment);
+        if (plugin.isDeprecated()) {
+            throw new ConflictException("plugin " + plugin.getId() + " is deprecated and no longer accepts reviews");
         }
-        review.reschedule(startTime, endTime);
+        review.update(rating, comment);
         return review;
     }
 
-    // Cancel: the owner or an admin.
     @Transactional
     public void delete(Long id, String username, boolean admin) {
-        Review review = find(id);                      // 404 first
-        requireOwnerOrAdmin(review, username, admin);       // then 403
-        reviewRepository.delete(review);               // returning normally = 204
+        Review review = find(id);
+        requireOwnerOrAdmin(review, username, admin);
+        reviewRepository.delete(review);
     }
 
     private Review find(Long id) {
         return reviewRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Review " + id + " not found")); // 404
+                .orElseThrow(() -> new NotFoundException("Review " + id + " not found"));
     }
 
     private void requireOwnerOrAdmin(Review review, String username, boolean admin) {
@@ -116,15 +89,9 @@ public class ReviewService {
         }
     }
 
-    // Validation of the request itself -> IllegalArgumentException -> 400.
-    // One message per rule, so the ApiError says exactly what to fix.
-    private void checkTimes(LocalDateTime startTime, LocalDateTime endTime) {
-        if (startTime == null || endTime == null) {
-            throw new IllegalArgumentException("startTime and endTime are required");
-        }
-        // isBefore (not !isAfter) also rejects start == end, a zero-length booking
-        if (!startTime.isBefore(endTime)) {
-            throw new IllegalArgumentException("startTime must be before endTime");
+    private void checkRuleB(int rating, String comment) {
+        if (rating <= 2 && (comment == null || comment.length() < 20)) {
+            throw new IllegalArgumentException(RULE_B_MESSAGE);
         }
     }
 }

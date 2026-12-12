@@ -1,332 +1,36 @@
 @base = http://localhost:8080
 
-#   Basic bWluYTptaW5hMTIzNA==  is mina:mina1234
-#   Basic b21hcjpvbWFyMTIzNA==  is omar:omar1234
-#   Basic YWRtaW46YWRtaW4xMjM0  is admin:admin1234
+########## A1 - Sign up ##########
 
-########## GET /api/plugins — list, with optional filters ##########
-
-### 1. List all plugins (200)
-GET {{base}}/api/plugins
-
-### 2. Filter by minimum capacity (200)
-GET {{base}}/api/plugins?minCapacity=15
-
-### 3. Filter by keyword in the name (200)
-GET {{base}}/api/plugins?keyword=plugin
-
-### 4. Both filters together (200)
-GET {{base}}/api/plugins?minCapacity=15&keyword=plugin
-
-### 5. Filters that match nothing — empty list (200)
-GET {{base}}/api/plugins?minCapacity=15&keyword=nothing
-
-### 6. minCapacity is not a number (400)
-GET {{base}}/api/plugins?minCapacity=abc
-
-########## GET /api/plugins/{id} — one plugin ##########
-
-### 7. Get one plugin (200)
-GET {{base}}/api/plugins/1
-
-########## POST /api/plugins — create (admin) ##########
-
-### 8. Create a plugin as admin (201 + Location: /api/plugins/4)
-POST {{base}}/api/plugins
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "Plugin C", "capacity": 8}
-
-########## PUT /api/plugins/{id} — update (admin) ##########
-
-### 9. Update the new plugin (200; one select, one update)
-PUT {{base}}/api/plugins/4
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "Plugin C (renamed)", "capacity": 12}
-
-### 10. Update a plugin that does not exist (404)
-PUT {{base}}/api/plugins/999
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "Nope", "capacity": 10}
-
-########## DELETE /api/plugins/{id} (admin) ##########
-
-### 11. Delete the new plugin (204)
-DELETE {{base}}/api/plugins/4
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-
-### 12. Delete a plugin that does not exist (404)
-DELETE {{base}}/api/plugins/999
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-
-########## Validation and statistics ##########
-
-### 13. Create with capacity 50 (400)
-POST {{base}}/api/plugins
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "Too big", "capacity": 50}
-
-### 14. Count plugins (200, {"plugins": 3})
-GET {{base}}/api/plugins/stats
-
-########## Week 7 — reviews ##########
-
-### 15. Reviews for plugin 1 (200, 3 items, each with its owner)
-GET {{base}}/api/plugins/1/reviews
-
-### 16. Reviews for a missing plugin (404)
-GET {{base}}/api/plugins/99/reviews
-
-### 17. mina books plugin 1, 14 Oct 10–11 (201 + Location: /api/reviews/6, owner mina)
-POST {{base}}/api/plugins/1/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-10-14T10:00:00", "endTime": "2026-10-14T11:00:00"}
-
-### 18. Overlaps review 1, 6 Oct 10:30–11:30 (409)
-POST {{base}}/api/plugins/1/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-10-06T10:30:00", "endTime": "2026-10-06T11:30:00"}
-
-### 19. Starts when review 1 ends, 6 Oct 11:00–12:00 (201 + Location: /api/reviews/7)
-POST {{base}}/api/plugins/1/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-10-06T11:00:00", "endTime": "2026-10-06T12:00:00"}
-
-### 20. End before start (400)
-POST {{base}}/api/plugins/1/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-10-06T12:00:00", "endTime": "2026-10-06T11:00:00"}
-
-### 21. Book a missing plugin (404)
-POST {{base}}/api/plugins/99/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-10-06T12:00:00", "endTime": "2026-10-06T13:00:00"}
-
-### 22. mina's reviews (200, 4 items: ids 3, 1, 7, 6; one select)
-GET {{base}}/api/reviews/mine
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 23. Delete a plugin with reviews (409)
-DELETE {{base}}/api/plugins/1
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-
-########## Assignment 5 — one review ##########
-
-### 24. Get mina's review 6 (200; the Location from 17 now opens)
-GET {{base}}/api/reviews/6
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 25. mina cancels her review 7 (204)
-DELETE {{base}}/api/reviews/7
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-########## Week 9 — dirty checking and ApiError ##########
-
-### 26. Update plugin 2 with the same values (200; one select, no update)
-PUT {{base}}/api/plugins/2
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "Study Pod", "capacity": 4}
-
-### 27. Update plugin 2 to Study Pod XL, 6 (200; select + update, no save())
-PUT {{base}}/api/plugins/2
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "Study Pod XL", "capacity": 6}
-
-### 28. Create a plugin with a blank name (400, name is required)
-POST {{base}}/api/plugins
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "  ", "capacity": 5}
-
-### 29. Create a plugin with capacity 0 (400, capacity must be between 1 and 20)
-POST {{base}}/api/plugins
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "Closet", "capacity": 0}
-
-### 30. Blank name and capacity 50 (400, name is required: checked first)
-POST {{base}}/api/plugins
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "", "capacity": 50}
-
-### 31. Get a plugin that does not exist (404, Plugin 99 not found)
-GET {{base}}/api/plugins/99
-
-### 32. Delete plugin 1, which has reviews (409, Plugin 1 has reviews)
-DELETE {{base}}/api/plugins/1
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-
-### 33. A URL with no endpoint (404, not 500)
-GET {{base}}/api/nothing
-
-### 34. mina books plugin 2 and sends a reservedBy (201 + Location: /api/reviews/8; owner mina, reservedBy is ignored)
-POST {{base}}/api/plugins/2/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"reservedBy": "omar", "startTime": "2026-10-20T10:00:00", "endTime": "2026-10-20T11:00:00"}
-
-### 35. Book without endTime (400, startTime and endTime are required)
-POST {{base}}/api/plugins/2/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-10-21T10:00:00"}
-
-### 36. End before start (400, startTime must be before endTime)
-POST {{base}}/api/plugins/2/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-10-21T12:00:00", "endTime": "2026-10-21T11:00:00"}
-
-### 37. Over review 1, 6 Oct 10:00–11:00 (409, already reserved)
-POST {{base}}/api/plugins/1/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-10-06T10:00:00", "endTime": "2026-10-06T11:00:00"}
-
-### 38. Get a review that does not exist (404, Review 99 not found)
-GET {{base}}/api/reviews/99
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 39. Review id is not a number (400, 'id' has an invalid value)
-GET {{base}}/api/reviews/abc
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 40. Create a plugin with capacity "ten" (400, not valid JSON)
-POST {{base}}/api/plugins
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
-Content-Type: application/json
-
-{"name": "Lab", "capacity": "ten"}
-
-### 41. Plugin id is not a number (400, 'id' has an invalid value)
-GET {{base}}/api/plugins/abc
-
-########## Week 10 — HTTP Basic and sign-up ##########
-
-### 42. Create a plugin without logging in (401, login required)
-POST {{base}}/api/plugins
-Content-Type: application/json
-
-{"name": "No login", "capacity": 4}
-
-### 43. Sign up lee (201; id, username and role USER, no password and no hash)
+### Create lee (201)
 POST {{base}}/api/auth/signup
 Content-Type: application/json
 
 {"username": "lee", "password": "lee12345"}
 
-### 44. Sign up lee again (409, username lee is taken)
+### Duplicate username (409)
 POST {{base}}/api/auth/signup
 Content-Type: application/json
 
 {"username": "lee", "password": "lee12345"}
 
-### 45. Bad username and a short password (400, both problems in the message)
+### Invalid username and password (400)
 POST {{base}}/api/auth/signup
 Content-Type: application/json
 
 {"username": "Lee!", "password": "short"}
 
-### 46. Create a plugin as lee with Basic (403, admin role required: lee is USER)
-POST {{base}}/api/plugins
-Authorization: Basic bGVlOmxlZTEyMzQ1
-Content-Type: application/json
+########## A2 - Log in ##########
 
-{"name": "Lee's Plugin", "capacity": 6}
-
-### 47. Create a plugin with a wrong password (401, wrong username or password)
-POST {{base}}/api/plugins
-Authorization: Basic bGVlOndyb25ncGFzcw==
-Content-Type: application/json
-
-{"name": "Wrong password", "capacity": 6}
-
-### 48. List plugins without logging in (200, 3 plugins)
-GET {{base}}/api/plugins
-
-### 49. Who am I, with Basic (200, lee, ROLE_USER)
-GET {{base}}/api/auth/me
-Authorization: Basic bGVlOmxlZTEyMzQ1
-
-########## Week 10 — tokens ##########
-
-### 50. Log in as lee (200, accessToken; kept as {{token}})
+### Log in as mina (200); save the access token
 POST {{base}}/api/auth/login
 Content-Type: application/json
 
-{"username": "lee", "password": "lee12345"}
+{"username": "mina", "password": "mina1234"}
 
-> {% client.global.set("token", response.body.accessToken); client.global.set("refreshToken", response.body.refreshToken); %}
+> {% client.global.set("minaToken", response.body.accessToken); %}
 
-### 51. Log in with a wrong password (401, wrong username or password)
-POST {{base}}/api/auth/login
-Content-Type: application/json
-
-{"username": "lee", "password": "wrongpass"}
-
-### 52. Who am I, with the token (200, lee, ROLE_USER from the role claim)
-GET {{base}}/api/auth/me
-Authorization: Bearer {{token}}
-
-### 53. Create a plugin with lee's token (403, admin role required)
-POST {{base}}/api/plugins
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{"name": "Token Plugin", "capacity": 5}
-
-### 54. Create a plugin with a broken token (401, token is invalid or expired)
-POST {{base}}/api/plugins
-Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.broken.token
-Content-Type: application/json
-
-{"name": "Broken token", "capacity": 5}
-
-### 55. List plugins with a broken token (401: a token that is sent is always checked)
-GET {{base}}/api/plugins
-Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.broken.token
-
-### 56. Reviews without logging in (401, login required)
-GET {{base}}/api/reviews/mine
-
-########## Week 11 — roles (rule D) ##########
-
-### 57. Sign up and ask to be ADMIN (201, role USER: the role field is ignored)
-POST {{base}}/api/auth/signup
-Content-Type: application/json
-
-{"username": "eve", "password": "eve12345", "role": "ADMIN"}
-
-### 58. Log in as admin (200; kept as {{adminToken}})
+### Log in as admin (200); save the access token
 POST {{base}}/api/auth/login
 Content-Type: application/json
 
@@ -334,184 +38,273 @@ Content-Type: application/json
 
 > {% client.global.set("adminToken", response.body.accessToken); %}
 
-### 59. Who am I, with the admin token (200, admin, ROLE_ADMIN)
-GET {{base}}/api/auth/me
-Authorization: Bearer {{adminToken}}
+### Wrong password (401)
+POST {{base}}/api/auth/login
+Content-Type: application/json
 
-### 60. Create a plugin with the admin token (201 + Location: /api/plugins/5)
+{"username": "mina", "password": "wrongpass"}
+
+########## P1 - Create a plugin ##########
+
+### Admin creates Clock (201 + Location)
 POST {{base}}/api/plugins
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
-{"name": "Admin Plugin", "capacity": 10}
+{"name": "Clock", "author": "someone", "description": "A small bar clock.", "type": "WIDGET", "releasedOn": "2026-11-01", "deprecated": false}
 
-### 61. Create a plugin as mina (403, admin role required)
+> {% client.global.set("pluginId", response.body.id); %}
+
+### Duplicate plugin name (409)
 POST {{base}}/api/plugins
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"name": "Mina's Plugin", "capacity": 4}
-
-### 62. Update plugin 5 with lee's token (403, admin role required)
-PUT {{base}}/api/plugins/5
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{"name": "Lee's now", "capacity": 4}
-
-### 63. Delete plugin 5 without logging in (401, login required)
-DELETE {{base}}/api/plugins/5
-
-########## Week 11 — owners (rule C) ##########
-
-### 64. mina books plugin 5 (201 + Location: /api/reviews/9, owner mina)
-POST {{base}}/api/plugins/5/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-11-23T10:00:00", "endTime": "2026-11-23T11:00:00"}
-
-### 65. Delete plugin 5 with the admin token (409, Plugin 5 has reviews)
-DELETE {{base}}/api/plugins/5
-Authorization: Bearer {{adminToken}}
-
-### 66. mina's reviews (200, 5 items: ids 3, 1, 6, 8, 9)
-GET {{base}}/api/reviews/mine
-Authorization: Basic bWluYTptaW5hMTIzNA==
-
-### 67. omar's reviews (200, 3 items: ids 2, 4, 5)
-GET {{base}}/api/reviews/mine
-Authorization: Basic b21hcjpvbWFyMTIzNA==
-
-### 68. omar reads mina's review 9 (403, review 9 belongs to another user)
-GET {{base}}/api/reviews/9
-Authorization: Basic b21hcjpvbWFyMTIzNA==
-
-### 69. admin reads review 9 (200)
-GET {{base}}/api/reviews/9
-Authorization: Bearer {{adminToken}}
-
-### 70. omar cancels mina's review 9 (403)
-DELETE {{base}}/api/reviews/9
-Authorization: Basic b21hcjpvbWFyMTIzNA==
-
-### 71. omar reads a review that does not exist (404)
-GET {{base}}/api/reviews/99
-Authorization: Basic b21hcjpvbWFyMTIzNA==
-
-########## Lab G — PUT /api/reviews/{id}, owner only ##########
-
-### 72. mina moves 9 to 14:00–15:00 (200)
-PUT {{base}}/api/reviews/9
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-11-23T14:00:00", "endTime": "2026-11-23T15:00:00"}
-
-### 73. mina moves 9 to the same time (200: a review never overlaps itself)
-PUT {{base}}/api/reviews/9
-Authorization: Basic bWluYTptaW5hMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-11-23T14:00:00", "endTime": "2026-11-23T15:00:00"}
-
-### 74. omar moves mina's 9 (403, review 9 belongs to another user)
-PUT {{base}}/api/reviews/9
-Authorization: Basic b21hcjpvbWFyMTIzNA==
-Content-Type: application/json
-
-{"startTime": "2026-11-23T16:00:00", "endTime": "2026-11-23T17:00:00"}
-
-### 75. admin moves mina's 9 (403: owner only, not even an admin)
-PUT {{base}}/api/reviews/9
 Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
-{"startTime": "2026-11-23T16:00:00", "endTime": "2026-11-23T17:00:00"}
+{"name": "Bookmarks", "author": "someone", "description": "Duplicate.", "type": "LAUNCHER", "releasedOn": "2026-11-01", "deprecated": false}
 
-### 76. mina moves 6 onto 10:30 on 6 Oct (409, Plugin 1 is already reserved at that time)
-PUT {{base}}/api/reviews/6
-Authorization: Basic bWluYTptaW5hMTIzNA==
+### Invalid plugin fields (400)
+POST {{base}}/api/plugins
+Authorization: Bearer {{adminToken}}
 Content-Type: application/json
 
-{"startTime": "2026-10-06T10:30:00", "endTime": "2026-10-06T11:30:00"}
+{"name": "", "author": "someone", "type": "WIDGET", "releasedOn": "2026-11-01", "deprecated": false}
 
-### 77. mina moves 9 with end before start (400)
-PUT {{base}}/api/reviews/9
-Authorization: Basic bWluYTptaW5hMTIzNA==
+### No login (401)
+POST {{base}}/api/plugins
 Content-Type: application/json
 
-{"startTime": "2026-11-23T15:00:00", "endTime": "2026-11-23T14:00:00"}
+{"name": "No Login", "author": "someone", "type": "WIDGET", "releasedOn": "2026-11-01", "deprecated": false}
 
-### 78. mina moves a review that does not exist (404)
-PUT {{base}}/api/reviews/99
-Authorization: Basic bWluYTptaW5hMTIzNA==
+### User is not an admin (403, Rule D)
+POST {{base}}/api/plugins
+Authorization: Bearer {{minaToken}}
 Content-Type: application/json
 
-{"startTime": "2026-11-23T14:00:00", "endTime": "2026-11-23T15:00:00"}
+{"name": "User Plugin", "author": "mina", "type": "WIDGET", "releasedOn": "2026-11-01", "deprecated": false}
 
-### 79. admin cancels review 9 (204)
-DELETE {{base}}/api/reviews/9
+########## P2 - List plugins ##########
+
+### List all plugins (200)
+GET {{base}}/api/plugins
+
+### Filter by type (200)
+GET {{base}}/api/plugins?type=PANEL
+
+### Unknown type (400)
+GET {{base}}/api/plugins?type=THEME
+
+########## P3 - Get one plugin ##########
+
+### Get plugin 1 (200)
+GET {{base}}/api/plugins/1
+
+### Missing plugin (404)
+GET {{base}}/api/plugins/999
+
+### Invalid plugin id (400)
+GET {{base}}/api/plugins/abc
+
+########## P4 - Update a plugin ##########
+
+### Update Clock (200)
+PUT {{base}}/api/plugins/{{pluginId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"name": "Clock Plus", "author": "someone", "description": "An improved bar clock.", "type": "WIDGET", "releasedOn": "2026-11-01", "deprecated": false}
+
+### Name is already used (409)
+PUT {{base}}/api/plugins/{{pluginId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"name": "Bookmarks", "author": "someone", "type": "LAUNCHER", "releasedOn": "2026-11-01", "deprecated": false}
+
+### Missing plugin (404)
+PUT {{base}}/api/plugins/999
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"name": "Missing", "author": "someone", "type": "WIDGET", "releasedOn": "2026-11-01", "deprecated": false}
+
+### Invalid fields (400)
+PUT {{base}}/api/plugins/{{pluginId}}
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"name": "", "author": "someone", "type": "WIDGET", "releasedOn": "2026-11-01", "deprecated": false}
+
+### User cannot update a plugin (403, Rule D)
+PUT {{base}}/api/plugins/{{pluginId}}
+Authorization: Bearer {{minaToken}}
+Content-Type: application/json
+
+{"name": "Clock User Edit", "author": "mina", "type": "WIDGET", "releasedOn": "2026-11-01", "deprecated": false}
+
+########## P5 - Delete a plugin ##########
+
+### Plugin with reviews cannot be deleted (409)
+DELETE {{base}}/api/plugins/1
 Authorization: Bearer {{adminToken}}
 
-### 80. admin deletes plugin 5, now empty (204)
-DELETE {{base}}/api/plugins/5
+### No login (401)
+DELETE {{base}}/api/plugins/1
+
+### Missing plugin (404)
+DELETE {{base}}/api/plugins/999
 Authorization: Bearer {{adminToken}}
 
-########## Week 11 — CORS ##########
+### User cannot delete a plugin (403, Rule D)
+DELETE {{base}}/api/plugins/2
+Authorization: Bearer {{minaToken}}
 
-### 81. Preflight from http://localhost:5500 (200 + Access-Control-Allow-Origin: http://localhost:5500)
-OPTIONS {{base}}/api/plugins
-Origin: http://localhost:5500
-Access-Control-Request-Method: POST
-Access-Control-Request-Headers: Authorization, Content-Type
+### Delete the new plugin (204)
+DELETE {{base}}/api/plugins/{{pluginId}}
+Authorization: Bearer {{adminToken}}
 
-### 82. Preflight from another site (403, plain text "Invalid CORS request")
-OPTIONS {{base}}/api/plugins
-Origin: http://evil.example.com
-Access-Control-Request-Method: POST
-Access-Control-Request-Headers: Authorization, Content-Type
+########## C1 - Create a review ##########
 
-########## My own failure requests ##########
-
-### 83. Zero-length booking: start equals end (400)
+### Review Example as mina (201 + Location); save the id
 POST {{base}}/api/plugins/3/reviews
-Authorization: Basic bWluYTptaW5hMTIzNA==
+Authorization: Bearer {{minaToken}}
 Content-Type: application/json
 
-{"startTime": "2026-10-20T10:00:00", "endTime": "2026-10-20T10:00:00"}
+{"rating": 8, "comment": "Small and useful for my desktop."}
 
-### 84. Bad capacity on a missing plugin (400, not 404: the body is checked before the plugin is loaded)
-PUT {{base}}/api/plugins/99
-Authorization: Basic YWRtaW46YWRtaW4xMjM0
+> {% client.global.set("reviewId", response.body.id); %}
+
+### No login (401)
+POST {{base}}/api/plugins/3/reviews
 Content-Type: application/json
 
-{"name": "Nope", "capacity": 0}
+{"rating": 8, "comment": "Small and useful for my desktop."}
 
-########## Optional challenge — refresh token ##########
-
-### 85. Exchange the refresh token from 50 for new tokens (200; the old refresh token is deleted)
-POST {{base}}/api/auth/refresh
+### Bean Validation runs before plugin lookup (400)
+POST {{base}}/api/plugins/999/reviews
+Authorization: Bearer {{minaToken}}
 Content-Type: application/json
 
-{"refreshToken": "{{refreshToken}}"}
+{"rating": 11, "comment": "Rating is outside the valid range."}
 
-> {% client.global.set("oldRefreshToken", client.global.get("refreshToken")); client.global.set("token", response.body.accessToken); client.global.set("refreshToken", response.body.refreshToken); %}
-
-### 86. The old refresh token again (401, token is invalid or expired: it was used once)
-POST {{base}}/api/auth/refresh
+### Missing plugin (404)
+POST {{base}}/api/plugins/999/reviews
+Authorization: Bearer {{minaToken}}
 Content-Type: application/json
 
-{"refreshToken": "{{oldRefreshToken}}"}
+{"rating": 8, "comment": "A valid review for a missing plugin."}
 
-### 87. Log out: delete the refresh token (204)
-POST {{base}}/api/auth/logout
+### Rule B: low rating needs a long comment (400)
+POST {{base}}/api/plugins/3/reviews
+Authorization: Bearer {{minaToken}}
 Content-Type: application/json
 
-{"refreshToken": "{{refreshToken}}"}
+{"rating": 1, "comment": "Too short."}
 
-### 88. Refresh after logout (401, token is invalid or expired)
-POST {{base}}/api/auth/refresh
+### Rule A: deprecated plugin (409)
+POST {{base}}/api/plugins/4/reviews
+Authorization: Bearer {{minaToken}}
 Content-Type: application/json
 
-{"refreshToken": "{{refreshToken}}"}
+{"rating": 8, "comment": "This plugin has been deprecated."}
+
+### One review per plugin per user (409)
+POST {{base}}/api/plugins/1/reviews
+Authorization: Bearer {{minaToken}}
+Content-Type: application/json
+
+{"rating": 8, "comment": "A second review is not allowed."}
+
+########## C2 - List reviews for a plugin ##########
+
+### List plugin 1 reviews (200)
+GET {{base}}/api/plugins/1/reviews
+
+### Missing plugin (404)
+GET {{base}}/api/plugins/999/reviews
+
+########## C3 - List my reviews ##########
+
+### Mina's reviews (200)
+GET {{base}}/api/reviews/mine
+Authorization: Bearer {{minaToken}}
+
+### No login (401)
+GET {{base}}/api/reviews/mine
+
+########## C4 - Get one review ##########
+
+### Get the newly created review (200)
+GET {{base}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{minaToken}}
+
+### Another owner (403, Rule C)
+GET {{base}}/api/reviews/4
+Authorization: Bearer {{minaToken}}
+
+### Missing review (404)
+GET {{base}}/api/reviews/999
+Authorization: Bearer {{minaToken}}
+
+### No login (401)
+GET {{base}}/api/reviews/1
+
+########## C5 - Update a review (owner only) ##########
+
+### Update the new review (200)
+PUT {{base}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{minaToken}}
+Content-Type: application/json
+
+{"rating": 9, "comment": "Even more useful after trying it."}
+
+### Validation failure (400)
+PUT {{base}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{minaToken}}
+Content-Type: application/json
+
+{"rating": 11, "comment": "Rating is outside the valid range."}
+
+### Rule B (400)
+PUT {{base}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{minaToken}}
+Content-Type: application/json
+
+{"rating": 1, "comment": "Too short."}
+
+### Rule A (409)
+PUT {{base}}/api/reviews/3
+Authorization: Bearer {{minaToken}}
+Content-Type: application/json
+
+{"rating": 8, "comment": "An acceptable comment."}
+
+### Not the owner, including admin (403, Rule C)
+PUT {{base}}/api/reviews/1
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{"rating": 8, "comment": "An acceptable comment."}
+
+### Missing review (404)
+PUT {{base}}/api/reviews/999
+Authorization: Bearer {{minaToken}}
+Content-Type: application/json
+
+{"rating": 8, "comment": "An acceptable comment."}
+
+########## C6 - Delete a review ##########
+
+### Delete the new review as its owner (204)
+DELETE {{base}}/api/reviews/{{reviewId}}
+Authorization: Bearer {{minaToken}}
+
+### Another user cannot delete a review (403)
+DELETE {{base}}/api/reviews/4
+Authorization: Bearer {{minaToken}}
+
+### Missing review (404)
+DELETE {{base}}/api/reviews/999
+Authorization: Bearer {{adminToken}}
+
+### No login (401)
+DELETE {{base}}/api/reviews/1

@@ -46,18 +46,18 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(POST, "/api/auth/signup", "/api/auth/login",
-                                "/api/auth/refresh", "/api/auth/logout").permitAll()
+                        .requestMatchers(POST, "/api/auth/signup", "/api/auth/login")
+                        .permitAll()
                         .requestMatchers("/swagger-ui/**", "/v3/api-docs/**",
-                                "/swagger-ui.html", "/error").permitAll()
-                        .requestMatchers(GET, "/api/auth/me").authenticated()
-                        .requestMatchers(GET, "/api/reviews/**").authenticated()
-                        .requestMatchers(GET, "/api/**").permitAll()
-                        // Rule D: only an admin changes plugins. "/*" is one segment, so booking
-                        // (/api/plugins/1/reviews) stays open to every logged-in user.
+                                "/swagger-ui.html", "/error")
+                        .permitAll()
+                        .requestMatchers("/api/reviews/**").authenticated()
+                        // Rule D applies only to plugin management; nested review creation stays
+                        // available to users.
                         .requestMatchers(POST, "/api/plugins").hasRole("ADMIN")
                         .requestMatchers(PUT, "/api/plugins/*").hasRole("ADMIN")
                         .requestMatchers(DELETE, "/api/plugins/*").hasRole("ADMIN")
+                        .requestMatchers(GET, "/api/**").permitAll()
                         .anyRequest().authenticated())
                 .httpBasic(b -> b.authenticationEntryPoint(entryPoint))
                 .oauth2ResourceServer(o -> o
@@ -70,7 +70,8 @@ public class SecurityConfig {
         return http.build();
     }
 
-    // The token's role claim "USER" becomes ROLE_USER: the same authority Basic gets from
+    // The token's role claim "USER" becomes ROLE_USER: the same authority Basic
+    // gets from
     // DbUserDetailsService, so one rule works for both.
     @Bean
     public JwtAuthenticationConverter jwtAuthenticationConverter() {
@@ -83,7 +84,8 @@ public class SecurityConfig {
         return converter;
     }
 
-    // Only the listed pages may read our answers in a browser. Never "*" with tokens.
+    // Only the listed pages may read our answers in a browser. Never "*" with
+    // tokens.
     @Bean
     public CorsConfigurationSource corsConfigurationSource(
             @Value("${app.cors.allowed-origins}") String origins) {
